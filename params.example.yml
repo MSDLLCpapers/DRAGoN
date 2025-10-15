@@ -2,7 +2,12 @@
 
 # Parameters controlling file paths
 IO:
-  fastqdir: # REQUIRED: path to directory containing fastq files
+  fastqdir: # REQUIRED: path(s) to directory containing fastq files
+            # Supports multiple directories separated by commas
+            # Examples: 
+            #   Single: /path/to/fastq
+            #   Multiple: /path/to/fastq1,/path/to/fastq2
+            #   S3 Multiple: s3://bucket1/fastq/,s3://bucket2/fastq/
   sampleName: # REQUIRED: regex prefix corresponding to fastq files for the plate currently being assessed
   bcldir: # Path to raw sequencer output. Required if fastq files need to be made.
   sampleSheet: # Path to bcl2fastq sample sheet. Required if fastq files need to be made.

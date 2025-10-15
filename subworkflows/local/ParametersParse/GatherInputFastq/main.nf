@@ -58,19 +58,24 @@ workflow GatherInputFastq {
         }
             .dump(tag: 'samples')
 
-        // Check if fastq need to be generated or retrieved from S# archive
+        // Check if fastq need to be generated or retrieved from S3 archive
         // Assume fastq come from BCL2FASTQ
-        filesGlob = "${val_fastqdir}/**_R[12]_*.{fastq,fq}{,.gz}"
-        if (file(filesGlob).isEmpty()) {
+        // Support multiple directories separated by commas
+        def fastqDirs = val_fastqdir.toString().split(",").collect{ it.trim() }
+        def allGlobs = fastqDirs.collect{ dir -> "${dir}/**_R[12]_*.{fastq,fq}{,.gz}" }
+        def hasAnyFiles = allGlobs.any{ glob -> !file(glob).isEmpty() }
+        
+        if (!hasAnyFiles) {
+            // No fastq files found in any directory, try BCL2FASTQ
             try{
                 bcldir = file(val_bcldir, type: "dir", checkIfExists: true)
             } catch (_all) {
-                error "Fastq directory ${val_fastqdir} is empty, --IO.bcldir is required"
+                error "Fastq directories [${fastqDirs.join(', ')}] are empty, --IO.bcldir is required"
             }
             sampleSheet.filter{it -> it}.ifEmpty{
-                error "Fastq directory ${val_fastqdir} is empty, --IO.sampleSheet is required"
+                error "Fastq directories [${fastqDirs.join(', ')}] are empty, --IO.sampleSheet is required"
             }
-            log.info "Fastq directory ${val_fastqdir} is empty, will attempt to populate using bcl2fastq"
+            log.info "Fastq directories [${fastqDirs.join(', ')}] are empty, will attempt to populate using bcl2fastq"
             BCL2FASTQ(bcldir, sampleSheet)
             fastq_files = BCL2FASTQ.out.fastq
                 .flatMap{ it ->
@@ -85,9 +90,26 @@ workflow GatherInputFastq {
             versions = versions.mix(BCL2FASTQ.out.versions)
             multiqc_files = multiqc_files.mix(BCL2FASTQ.out.stats)
         } else {
-            fastq_files_check = Channel.fromFilePairs(filesGlob) { file ->
-                makeMeta(file)
+            // Found fastq files in at least one directory
+            log.info "Scanning for fastq files in ${fastqDirs.size()} director${fastqDirs.size() > 1 ? 'ies' : 'y'}: ${fastqDirs.join(', ')}"
+            
+            // Create channels from each directory and mix them together
+            fastq_files_check = Channel.empty()
+            fastqDirs.each { dir ->
+                def filesGlob = "${dir}/**_R[12]_*.{fastq,fq}{,.gz}"
+                if (!file(filesGlob).isEmpty()) {
+                    log.info "  Found files in: ${dir}"
+                    fastq_files_check = fastq_files_check.mix(
+                        Channel.fromFilePairs(filesGlob) { file ->
+                            makeMeta(file)
+                        }
+                    )
+                } else {
+                    log.warn "  No fastq files found in: ${dir}"
+                }
             }
+            
+            fastq_files_check = fastq_files_check
                 .filter{meta, _fastq -> meta.id != 'Undetermined'}
                 .branch{_meta, fastq ->
                     s3: fastq.findAll{ it -> it.scheme == 's3' }

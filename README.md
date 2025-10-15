@@ -84,13 +84,16 @@ nextflow run -w /SFS/scratch/$USER/.nextflow -profile ctc_hpc_sge MSDLLCPapers/D
 Typical pipeline command:
 
   nextflow run DRAGoN -profile <docker/singularity/.../institute> --IO.metadata metadata.xlsx --IO.fastqdir s3://bucket/path/to/fastq/folder/ --IO.outdir <OUTDIR>
+  
+  # Or with multiple directories:
+  nextflow run DRAGoN -profile <docker/singularity/.../institute> --IO.metadata metadata.xlsx --IO.fastqdir "s3://bucket1/fastq/,s3://bucket2/fastq/" --IO.outdir <OUTDIR>
 
 --help                                [boolean, string] Show the help message for all top level parameters. When a parameter is given to `--help`, the full help message of that parameter will be printed.
 --help_full                           [boolean]         Show the help message for all non-hidden parameters.
 --showHidden                          [boolean]         Show all hidden parameters in the help message. This needs to be used in combination with `--help` or `--help_full`.
 
 Input/Output options
-  --IO.fastqdir                       [string]  Path containing fastq files. Can be an empty or nonexistent directory, in which case these will be generated.
+  --IO.fastqdir                       [string]  Path(s) containing fastq files. Supports multiple directories separated by commas (e.g., 'dir1,dir2' or 's3://bucket1/,s3://bucket2/'). Can be an empty or nonexistent directory, in which case these will be generated.
   --IO.bcldir                         [string]  Path to raw base calls off the sequencer. Required if --IO.fastqdir is an empty or nonexistent directory.
   --IO.sampleSheet                    [string]  Path to sample sheet defining sample names and I5/I7 indices for use with bcl2fastq. Required if --IO.fastqdir is an empty or nonexistent directory.
   --IO.reference                      [string]  Name of a reference genome for building STAR indices. Soft required if --IO.star is an empty or nonexistent directory. Hard required if --IO.star is missing.

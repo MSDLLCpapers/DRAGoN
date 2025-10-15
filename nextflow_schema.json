@@ -53,7 +53,7 @@
                         "fastqdir": {
                             "type": "string",
                             "format": "directory-path",
-                            "description": "Path containing fastq files. Can be an empty or nonexistent directory, in which case these will be generated."
+                            "description": "Path(s) containing fastq files. Supports multiple directories separated by commas (e.g., 'dir1,dir2' or 's3://bucket1/,s3://bucket2/'). Can be an empty or nonexistent directory, in which case these will be generated."
                         },
                         "bcldir": {
                             "type": "string",
