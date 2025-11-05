@@ -94,19 +94,22 @@ workflow GatherInputFastq {
             log.info "Scanning for fastq files in ${fastqDirs.size()} director${fastqDirs.size() > 1 ? 'ies' : 'y'}: ${fastqDirs.join(', ')}"
             
             // Create channels from each directory and mix them together
-            fastq_files_check = Channel.empty()
+            // Note: R1 and R2 may be in different directories, so collect all globs and pair across directories
+            def allFastqGlobs = fastqDirs.collect { dir -> "${dir}/*_R[12]_*.{fastq,fq}{,.gz}" }
+            
+            // Log which directories have files
             fastqDirs.each { dir ->
-                def filesGlob = "${dir}/**_R[12]_*.{fastq,fq}{,.gz}"
+                def filesGlob = "${dir}/*_R[12]_*.{fastq,fq}{,.gz}"
                 if (!file(filesGlob).isEmpty()) {
                     log.info "  Found files in: ${dir}"
-                    fastq_files_check = fastq_files_check.mix(
-                        Channel.fromFilePairs(filesGlob) { file ->
-                            makeMeta(file)
-                        }
-                    )
                 } else {
                     log.warn "  No fastq files found in: ${dir}"
                 }
+            }
+            
+            // Pair files across ALL directories (handles R1/R2 in separate directories)
+            fastq_files_check = Channel.fromFilePairs(allFastqGlobs) { file ->
+                makeMeta(file)
             }
             
             fastq_files_check = fastq_files_check
